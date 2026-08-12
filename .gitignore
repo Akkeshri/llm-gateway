@@ -1,0 +1,9 @@
+.venv/
+__pycache__/
+*.pyc
+.DS_Store
+*.md
+!README.md
+pre-commit-scripts/
+post-commit-scripts/
+.pre-commit-config.yaml

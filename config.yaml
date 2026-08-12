@@ -1,0 +1,146 @@
+
+server:
+  host: "0.0.0.0"
+  port: 8080
+
+backends:
+  mock:
+    type: mock
+    token_delay_ms: 8
+  ollama:
+    type: ollama
+    base_url: "http://localhost:11434/v1"
+  openai:
+    type: openai
+    base_url: "https://api.openai.com/v1"
+    api_key_env: "OPENAI_API_KEY"
+  local:
+    type: local
+    max_tokens: 24
+
+routing:
+  default: "mock-fast"
+  models:
+    mock-fast:
+      backend: mock
+      upstream_model: mock-fast
+    mock-smart:
+      backend: mock
+      upstream_model: mock-smart
+    llama3:
+      backend: ollama
+      upstream_model: llama3
+    qwen2.5-coder:
+      backend: ollama
+      upstream_model: qwen2.5-coder
+    gpt-4o-mini:
+      backend: openai
+      upstream_model: gpt-4o-mini
+    local-fast:
+      backend: local
+      upstream_model: local-fast
+
+  smart:
+    enabled: true
+    trigger_model: "auto"
+    intents:
+      coding: qwen2.5-coder
+      reasoning: mock-smart
+      chat: mock-fast
+
+cache:
+  exact:
+    enabled: true
+    ttl_seconds: 3600
+    max_entries: 1000
+  semantic:
+    enabled: true
+    threshold: 0.95
+    max_entries: 500
+    embedder: hashing
+    ollama_embed_model: "nomic-embed-text"
+
+resilience:
+  timeout_seconds: 60
+  retries: 2
+  fallback_model: "mock-fast"
+
+registry:
+  models:
+    mock-fast:
+      backend: mock
+      upstream_model: mock-fast
+      quant: fp16
+      ctx_len: 8192
+      price_in: 0.0
+      price_out: 0.0
+      est_ttft_ms: 40
+      est_tps: 120
+      engine: proxy
+    local-fast:
+      backend: local
+      upstream_model: local-fast
+      quant: int4
+      ctx_len: 8192
+      price_in: 0.05
+      price_out: 0.10
+      est_ttft_ms: 18
+      est_tps: 210
+      engine: batched
+    llama3:
+      backend: ollama
+      upstream_model: llama3
+      quant: gguf-q4
+      ctx_len: 8192
+      price_in: 0.0
+      price_out: 0.0
+      est_ttft_ms: 120
+      est_tps: 60
+      engine: proxy
+    gpt-4o-mini:
+      backend: openai
+      upstream_model: gpt-4o-mini
+      quant: fp16
+      ctx_len: 128000
+      price_in: 0.15
+      price_out: 0.60
+      est_ttft_ms: 300
+      est_tps: 80
+      engine: proxy
+
+inference:
+  max_batch_size: 16
+  step_base_ms: 5.0
+  step_per_seq_ms: 1.2
+  speculative:
+    enabled: false
+    k: 4
+    acceptance: 0.7
+
+auth:
+  required: false
+  default_tenant: "public"
+  default_rate_rps: 20
+  default_burst: 40
+  tenants:
+    - api_key: "demo-key-free"
+      tenant: "free-tier"
+      rate_rps: 5
+      burst: 10
+    - api_key: "demo-key-pro"
+      tenant: "pro-tier"
+      rate_rps: 50
+      burst: 100
+
+admission:
+  max_concurrency: 64
+
+guardrails:
+  input:
+    mode: "flag"
+  output:
+    redact_pii: true
+
+tracing:
+  enabled: true
+  max_traces: 500
